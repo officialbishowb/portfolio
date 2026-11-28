@@ -42,16 +42,6 @@ const projects: Project[] = [
       "A personal dashboard for my finances and goals. Two modules for now, built to grow. No AI: my (financial) data stays with me.",
     stack: ["SvelteKit", "FastAPI", "SQLite", "No AI"],
   },
-  {
-    name: "Learnpfad",
-    isPrivate: false,
-    link: "https://learnpfad.officialbishowb.com",
-    year: "2026",
-    why: "A platform where you can learn different topics with visualizations.",
-    description:
-      "Turns roadmap.sh and other free resources into learning paths. Currently in German only.",
-    stack: ["SvelteKit", "SQLite"],
-  },
 ]
 
 export default function Projects() {
