@@ -29,7 +29,7 @@ export default async function BooksPage() {
           <h1 className="ds-h1 mb-4">My Library</h1>
           <p className="ds-body-lg max-w-2xl">
             Reading is how I learn outside of code (mostly). These are the books I&apos;m reading and have read, synced
-            from my <a href="https://hardcover.app" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            from my <a href="https://hardcover.app/@officialbishowb" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
               Hardcover
             </a> library.
           </p>
