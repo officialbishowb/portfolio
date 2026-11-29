@@ -3,6 +3,10 @@ services:
     build: .
     ports:
       - "3000:3000"
+    environment:
+      HARDCOVER_TOKEN: ${HARDCOVER_TOKEN}
+    volumes:
+      - books-data:/app/data
     restart: unless-stopped
 
   cloudflared:
@@ -12,3 +16,6 @@ services:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN}
     restart: unless-stopped
     depends_on: [portfolio]
+
+volumes:
+  books-data:
