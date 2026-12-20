@@ -34,13 +34,13 @@ const projects: Project[] = [
     stack: ["Flutter", "PocketBase", "Docker"],
   },
   {
-    name: "LifeOS",
+    name: "Minimalist Launcher",
     year: "2026",
     isPrivate: true,
-    why: "One place for the things I actually want to keep track of.",
+    why: "I wanted a simple, fast and minimal launcher for my Android phone. I didn't want to use a third-party launcher, so I built my own.",
     description:
-      "A personal dashboard for my finances and goals. Two modules for now, built to grow. No AI: my (financial) data stays with me.",
-    stack: ["SvelteKit", "FastAPI", "SQLite", "No AI"],
+      "A simple and minimal Android launcher with a focus on speed and usability.",
+    stack: ["Kotlin", "Android"],
   },
 ]
 
