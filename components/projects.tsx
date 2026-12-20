@@ -64,7 +64,7 @@ export default function Projects() {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6">
          {projects.map((p, i) => (
   <article key={`${i}-${p.name}`} className="ds-card flex flex-col gap-4 p-7">
-              <p className="ds-label">{p.year} · {p.isPrivate ? "Private" : "Public"} · Self-hosted</p>
+              <p className="ds-label">{p.year} · {p.isPrivate ? "Private" : "Public"}</p>
               <h3 className="ds-h3">{p.name}</h3>
               <p className="text-foreground">
                 <span className="ds-label-accent mr-2">Why</span>
