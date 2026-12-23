@@ -1,32 +1,33 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { HardcoverError, type Library } from "./hardcover"
 
 const RUN_HOUR = 3
 const TIME_ZONE = "Europe/Vienna"
 const RETRY_MS = 60 * 60 * 1000
 const MAX_ATTEMPTS = 3
 
-export interface CachedLibrary {
+export interface Cached<T> {
   fetchedAt: string
-  library: Library
+  data: T
 }
 
 export const dataDir = () => process.env.DATA_DIR ?? path.join(process.cwd(), "data")
 
-export async function readCache(dir = dataDir()): Promise<CachedLibrary | null> {
+export async function readCache<T>(name: string, dir = dataDir()): Promise<Cached<T> | null> {
   try {
-    return JSON.parse(await readFile(path.join(dir, "books.json"), "utf8"))
+    const cached = JSON.parse(await readFile(path.join(dir, `${name}.json`), "utf8"))
+    // Files written before the rename to `data` count as missing and are fetched again.
+    return cached?.data ? cached : null
   } catch {
     return null
   }
 }
 
-export async function writeCache(dir: string, data: CachedLibrary): Promise<void> {
+export async function writeCache<T>(name: string, dir: string, cached: Cached<T>): Promise<void> {
   await mkdir(dir, { recursive: true })
-  const file = path.join(dir, "books.json")
+  const file = path.join(dir, `${name}.json`)
   // Write then rename, so the page never reads a half-written file.
-  await writeFile(`${file}.tmp`, JSON.stringify(data))
+  await writeFile(`${file}.tmp`, JSON.stringify(cached))
   await rename(`${file}.tmp`, file)
 }
 
@@ -45,21 +46,27 @@ export const nextRun = (now: Date): Date => [0, 1, 2].map((d) => runOn(now, d)).
 
 export const lastRun = (now: Date): Date => [0, -1, -2].map((d) => runOn(now, d)).find((run) => run <= now)!
 
-interface RefreshOptions {
-  load: () => Promise<Library>
+interface RefreshOptions<T> {
+  /** File name in the data directory and log prefix. */
+  name: string
+  load: () => Promise<T>
+  /** Short text for the log after a refresh. */
+  summary?: (data: T) => string
   dir?: string
   now?: () => Date
   setTimer?: (fn: () => unknown, ms: number) => void
   log?: (message: string) => void
 }
 
-export async function startNightlyRefresh({
+export async function startNightlyRefresh<T>({
+  name,
   load,
+  summary = () => "ok",
   dir = dataDir(),
   now = () => new Date(),
   setTimer = (fn, ms) => void setTimeout(fn, ms).unref(),
   log = console.log,
-}: RefreshOptions): Promise<void> {
+}: RefreshOptions<T>): Promise<void> {
   const scheduleNight = (after: Date) => {
     const target = nextRun(after)
     // `target` guards against a timer that fires a few ms early.
@@ -71,12 +78,12 @@ export async function startNightlyRefresh({
 
   const attempt = async (count: number, night: Date): Promise<void> => {
     try {
-      const library = await load()
-      await writeCache(dir, { fetchedAt: now().toISOString(), library })
-      log(`[books] refreshed: ${library.current.length} current, ${library.years.reduce((n, y) => n + y.books.length, 0)} read`)
+      const data = await load()
+      await writeCache(name, dir, { fetchedAt: now().toISOString(), data })
+      log(`[${name}] refreshed: ${summary(data)}`)
     } catch (error) {
-      log(`[books] refresh ${count}/${MAX_ATTEMPTS} failed: ${error instanceof Error ? error.message : error}`)
-      const invalidToken = error instanceof HardcoverError && error.status === 401
+      log(`[${name}] refresh ${count}/${MAX_ATTEMPTS} failed: ${error instanceof Error ? error.message : error}`)
+      const invalidToken = (error as { status?: number } | null)?.status === 401
       if (!invalidToken && count < MAX_ATTEMPTS) {
         setTimer(() => attempt(count + 1, night), RETRY_MS)
         return
@@ -85,7 +92,7 @@ export async function startNightlyRefresh({
     scheduleNight(new Date(Math.max(now().getTime(), night.getTime())))
   }
 
-  const cached = await readCache(dir)
+  const cached = await readCache<T>(name, dir)
   if (cached && new Date(cached.fetchedAt) >= lastRun(now())) scheduleNight(now())
   else await attempt(1, now())
 }

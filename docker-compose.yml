@@ -5,6 +5,7 @@ services:
       - "3000:3000"
     environment:
       HARDCOVER_TOKEN: ${HARDCOVER_TOKEN}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
     volumes:
       - books-data:/app/data
     restart: unless-stopped

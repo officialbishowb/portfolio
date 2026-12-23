@@ -1,6 +1,6 @@
 import { connection } from "next/server"
 import BookShelves, { type Section } from "@/components/book-shelves"
-import { readCache } from "@/lib/books-cache"
+import { readCache } from "@/lib/nightly-cache"
 import type { Library } from "@/lib/hardcover"
 
 function toSections({ current, years }: Library): Section[] {
@@ -18,8 +18,8 @@ function toSections({ current, years }: Library): Section[] {
 export default async function BooksPage() {
   // Read the cache per request; never prerender it into the build.
   await connection()
-  const cached = await readCache()
-  const sections = cached ? toSections(cached.library) : []
+  const cached = await readCache<Library>("books")
+  const sections = cached ? toSections(cached.data) : []
 
   return (
     <main className="py-20 md:py-28">

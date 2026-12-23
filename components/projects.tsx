@@ -1,48 +1,52 @@
-import type { ReactNode } from "react"
+import { Suspense } from "react"
+import { connection } from "next/server"
 import { ArrowUpRight } from "lucide-react"
+import type { Project } from "@/lib/github"
+import { readCache } from "@/lib/nightly-cache"
 import SectionHeading from "./section-heading"
 
-// ─── Edit your projects here ─────────────────────────────────────────────────
-// `why` is the personal part: one honest sentence on why you built it.
-// Leave `link` empty to hide the button.
+async function ProjectGrid() {
+  // Read the cache per request; never prerender it into the build.
+  await connection()
+  const projects = (await readCache<Project[]>("projects"))?.data ?? []
 
-interface Project {
-  name: string
-  year: string
-  why: ReactNode
-  description: string
-  stack: string[]
-  link?: string
-  isPrivate: boolean,
+  if (projects.length === 0) {
+    return <p className="text-muted-foreground">The projects aren&apos;t available right now. Please check back later.</p>
+  }
+
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6">
+      {projects.map((p, i) => (
+        <article key={`${i}-${p.name}`} className="ds-card flex flex-col gap-4 p-7">
+          <p className="ds-label">
+            {p.year} · {p.isPrivate ? "Private" : "Public"}
+          </p>
+          <h3 className="ds-h3">{p.name}</h3>
+          {p.description && <p>{p.description}</p>}
+          {p.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {p.tags.map((tag) => (
+                <span key={tag} className="ds-chip">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+          {p.link && (
+            <a
+              href={p.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-auto inline-flex min-h-11 items-center gap-2 pt-3 font-medium text-primary hover:text-primary-hover"
+            >
+              View project <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+            </a>
+          )}
+        </article>
+      ))}
+    </div>
+  )
 }
-
-const projects: Project[] = [
-  {
-    name: "Tally",
-    year: "2026",
-    isPrivate: true,
-    why: (
-      <>
-        I wanted my own workout tracker, with the features I need and no subscription. Inspired by{" "}
-        <a href="https://www.hevyapp.com" target="_blank" rel="noopener noreferrer" className="ds-link">
-          Hevy
-        </a>
-        .
-      </>
-    ),
-    description: "A gym app to log workouts, sets and progress.",
-    stack: ["Flutter", "PocketBase", "Docker"],
-  },
-  {
-    name: "Minimalist Launcher",
-    year: "2026",
-    isPrivate: true,
-    why: "I wanted a simple, fast and minimal launcher for my Android phone. I didn't want to use a third-party launcher, so I built my own.",
-    description:
-      "A simple and minimal Android launcher with a focus on speed and usability.",
-    stack: ["Kotlin", "Android"],
-  },
-]
 
 export default function Projects() {
   return (
@@ -61,36 +65,10 @@ export default function Projects() {
           }
         />
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6">
-         {projects.map((p, i) => (
-  <article key={`${i}-${p.name}`} className="ds-card flex flex-col gap-4 p-7">
-              <p className="ds-label">{p.year} · {p.isPrivate ? "Private" : "Public"}</p>
-              <h3 className="ds-h3">{p.name}</h3>
-              <p className="text-foreground">
-                <span className="ds-label-accent mr-2">Why</span>
-                {p.why}
-              </p>
-              <p>{p.description}</p>
-              <div className="flex flex-wrap gap-2">
-                {p.stack.map((t, i) => (
-                  <span key={i} className="ds-chip">
-                    {t}
-                  </span>
-                ))}
-              </div>
-              {p.link && (
-                <a
-                  href={p.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-auto inline-flex min-h-11 items-center gap-2 pt-3 font-medium text-primary hover:text-primary-hover"
-                >
-                  View project <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-                </a>
-              )}
-            </article>
-          ))}
-        </div>
+        {/* Own boundary, so the rest of the page does not wait behind app/loading.tsx. */}
+        <Suspense fallback={null}>
+          <ProjectGrid />
+        </Suspense>
 
         <p className="mt-10">
           More on{" "}
